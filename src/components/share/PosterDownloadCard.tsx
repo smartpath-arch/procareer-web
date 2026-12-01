@@ -70,6 +70,7 @@ export default function PosterDownloadCard({
             src={imageSrc}
             alt={`Poster ${number}`}
             className="object-cover w-full h-auto"
+            unoptimized
           />
         </div>
       </div>
