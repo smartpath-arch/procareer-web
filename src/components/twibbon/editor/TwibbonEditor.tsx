@@ -215,11 +215,14 @@ export default function TwibbonEditor({
         lastPinchDist.current = dist;
         return;
       }
-      const diff = dist - lastPinchDist.current;
+      // Proportional zoom: spreading the fingers 10% wider zooms in 10%,
+      // at any zoom level (a fixed step felt too slow when zoomed in).
+      const ratio =
+        lastPinchDist.current > 0 ? dist / lastPinchDist.current : 1;
       lastPinchDist.current = dist;
       setT((p) => ({
         ...p,
-        scale: clamp(p.scale + diff * 0.002, MIN_SCALE, MAX_SCALE),
+        scale: clamp(p.scale * ratio, MIN_SCALE, MAX_SCALE),
       }));
     }
   };

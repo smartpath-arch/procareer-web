@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import PosterDownloadCard from "@/components/share/PosterDownloadCard";
 import CaptionCard from "@/components/share/CaptionCard";
 import ShareHeader from "@/components/share/ShareHeader";
@@ -14,21 +15,38 @@ export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ missionKey: string }> };
 
-async function loadMission(
-  missionKey: string,
-): Promise<{ mission: MissionResponse | null; failed: boolean }> {
-  try {
-    return { mission: await fetchMission(missionKey), failed: false };
-  } catch (err) {
-    console.error("[share] failed to load mission", missionKey, err);
-    return { mission: null, failed: true };
-  }
-}
+// cache(): generateMetadata and the page share one API call per request.
+const loadMission = cache(
+  async (
+    missionKey: string,
+  ): Promise<{ mission: MissionResponse | null; failed: boolean }> => {
+    try {
+      return { mission: await fetchMission(missionKey), failed: false };
+    } catch (err) {
+      console.error("[share] failed to load mission", missionKey, err);
+      return { mission: null, failed: true };
+    }
+  },
+);
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { missionKey } = await params;
   const { mission } = await loadMission(missionKey);
-  return { title: mission?.title ?? "Poster Mission" };
+  if (!mission) return { title: "Poster Mission" };
+  // First poster as the link preview image (WhatsApp, Instagram, etc.).
+  const first = [...(mission.posters ?? [])].sort(
+    (a, b) => a.order - b.order,
+  )[0];
+  const image =
+    mission.isActive && first ? resolveAssetUrl(first.imageUrl) : "";
+  const description = mission.description || undefined;
+  return {
+    title: mission.title,
+    description,
+    openGraph: image
+      ? { title: mission.title, description, images: [image] }
+      : undefined,
+  };
 }
 
 function StateCard({

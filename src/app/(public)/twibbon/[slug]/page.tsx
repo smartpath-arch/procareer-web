@@ -1,23 +1,42 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { cache } from "react";
 import { AlertTriangle, Lock } from "lucide-react";
 import TwibbonView from "@/components/twibbon/TwibbonView";
-import { fetchTwibbon, type TwibbonCampaign } from "@/lib/procareer-api";
+import {
+  SITE_URL,
+  fetchTwibbon,
+  type TwibbonCampaign,
+} from "@/lib/procareer-api";
 
 // Campaign data comes from ProCareer Admin -> ProCareer API (published only).
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ slug: string }> };
 
-async function loadTwibbon(
-  slug: string,
-): Promise<{ campaign: TwibbonCampaign | null; failed: boolean }> {
-  try {
-    return { campaign: await fetchTwibbon(slug), failed: false };
-  } catch (err) {
-    console.error("[twibbon] failed to load", slug, err);
-    return { campaign: null, failed: true };
-  }
+// cache(): generateMetadata and the page share one API call per request.
+const loadTwibbon = cache(
+  async (
+    slug: string,
+  ): Promise<{ campaign: TwibbonCampaign | null; failed: boolean }> => {
+    try {
+      return { campaign: await fetchTwibbon(slug), failed: false };
+    } catch (err) {
+      console.error("[twibbon] failed to load", slug, err);
+      return { campaign: null, failed: true };
+    }
+  },
+);
+
+/** Public site address for the "copy link" button: NEXT_PUBLIC_SITE_URL, else the request host. */
+async function siteOrigin(): Promise<string> {
+  if (SITE_URL) return SITE_URL;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "procareer.id";
+  const proto =
+    h.get("x-forwarded-proto") ??
+    (/^(localhost|127\.0\.0\.1)/.test(host) ? "http" : "https");
+  return `${proto}://${host}`;
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -80,13 +99,8 @@ export default async function TwibbonPage({ params }: Params) {
     );
   }
 
-  // The campaign's unique public link, built from the current host.
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "procareer.id";
-  const proto =
-    h.get("x-forwarded-proto") ??
-    (/^(localhost|127\.0\.0\.1)/.test(host) ? "http" : "https");
-  const campaignUrl = `${proto}://${host}/twibbon/${encodeURIComponent(campaign.slug)}`;
+  // The campaign's unique public link.
+  const campaignUrl = `${await siteOrigin()}/twibbon/${encodeURIComponent(campaign.slug)}`;
 
   return <TwibbonView campaign={campaign} campaignUrl={campaignUrl} />;
 }

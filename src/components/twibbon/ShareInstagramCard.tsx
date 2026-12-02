@@ -39,9 +39,12 @@ export default function ShareInstagramCard({
     const data: ShareData = { files: [twibbonFile], text: caption };
     if (typeof navigator !== "undefined" && navigator.canShare?.(data)) {
       try {
-        // Copy the caption first: many apps drop shared text.
-        await navigator.clipboard?.writeText(caption).catch(() => undefined);
-        await navigator.share(data);
+        // iOS Safari only allows share() during the tap itself, so start it
+        // before anything is awaited. Copy the caption alongside without
+        // waiting (many apps drop shared text, so it is ready to paste).
+        const sharing = navigator.share(data);
+        navigator.clipboard?.writeText(caption).catch(() => undefined);
+        await sharing;
         show({
           type: "success",
           text: "Pilih Instagram di menu share. Caption sudah dicopy, tinggal paste ✨",

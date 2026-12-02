@@ -3,10 +3,15 @@
  *
  * NEXT_PUBLIC_API_URL may be set with or without the "/api" suffix
  * (e.g. "http://localhost:4000" or "https://api.procareer.id/api");
- * both are normalised here.
+ * both are normalised here. NEXT_PUBLIC_* values are baked in at build time.
  */
+const CONFIGURED_API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").trim();
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
+
+// Only local development falls back to localhost. In production a missing value
+// is a deployment mistake: fail loudly instead of silently calling localhost.
 const RAW = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
+  CONFIGURED_API_URL || (IS_PRODUCTION ? "" : "http://localhost:4000")
 ).replace(/\/+$/, "");
 
 /** Origin that serves /uploads/** (no /api suffix). */
@@ -14,6 +19,26 @@ export const API_ORIGIN = RAW.replace(/\/api$/, "");
 
 /** Base for REST calls, always ending in /api. */
 export const API_BASE = `${API_ORIGIN}/api`;
+
+/** Public website address used in shareable links, e.g. "https://procareer.id". */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "")
+  .trim()
+  .replace(/\/+$/, "");
+
+/** How long the server waits for the API before showing the "Gagal memuat" state. */
+const API_TIMEOUT_MS = 5000;
+
+async function apiFetch(path: string): Promise<Response> {
+  if (!API_ORIGIN) {
+    throw new Error(
+      "NEXT_PUBLIC_API_URL is not set. Set it to the ProCareer API (e.g. https://api.procareer.id) before building.",
+    );
+  }
+  return fetch(`${API_BASE}${path}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+  });
+}
 
 /** Turn a stored path like "/uploads/x.png" into an absolute URL. */
 export function resolveAssetUrl(u?: string | null): string {
@@ -57,12 +82,7 @@ export type MissionResponse = {
 export async function fetchMission(
   missionKey: string,
 ): Promise<MissionResponse | null> {
-  const res = await fetch(
-    `${API_BASE}/poster-mission/${pathSegment(missionKey)}`,
-    {
-      cache: "no-store",
-    },
-  );
+  const res = await apiFetch(`/poster-mission/${pathSegment(missionKey)}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Poster mission request failed: ${res.status}`);
   const json = await res.json();
@@ -98,9 +118,7 @@ function normalizeInstructions(raw: unknown): TwibbonInstructions {
 export async function fetchTwibbon(
   slug: string,
 ): Promise<TwibbonCampaign | null> {
-  const res = await fetch(`${API_BASE}/twibbons/${pathSegment(slug)}`, {
-    cache: "no-store",
-  });
+  const res = await apiFetch(`/twibbons/${pathSegment(slug)}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Twibbon request failed: ${res.status}`);
   const json = await res.json();
