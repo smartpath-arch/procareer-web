@@ -44,7 +44,10 @@ export default function PosterDownloadCard({
 
       setDownloaded(true);
     } catch (error) {
-      console.error("Download failed:", error);
+      // Fallback (same as the twibbon poster): open the image in a new tab so
+      // the user can still save it, instead of a button that seems dead.
+      console.error("Download failed, opening the poster instead:", error);
+      window.open(filePath, "_blank", "noopener,noreferrer");
     }
   };
 
@@ -70,6 +73,7 @@ export default function PosterDownloadCard({
             src={imageSrc}
             alt={`Poster ${number}`}
             className="object-cover w-full h-auto"
+            unoptimized
           />
         </div>
       </div>

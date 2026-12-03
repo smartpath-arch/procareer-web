@@ -8,6 +8,7 @@ export function middleware(request: NextRequest) {
     "/",
     "/event",
     "/share",
+    "/twibbon",
     "/announcement",
     "/hr-verification",
     "/benefit",
