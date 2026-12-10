@@ -11,8 +11,14 @@ import {
 
 const REQUEST_TIMEOUT_MS = 70_000;
 
-type ProgramKey = "karier" | "beasiswa";
+type ProgramKey = "karier" | "beasiswa" | "elearning";
 type PackageName = "Free" | "Basic" | "VIP";
+
+const PROGRAM_NAMES = {
+  karier: "Karier",
+  beasiswa: "Beasiswa",
+  elearning: "E-Learning",
+} as const;
 
 type Announcement = {
   ok: true;
@@ -20,7 +26,7 @@ type Announcement = {
   brand: "ProCareer";
   nama: string;
   programKey: ProgramKey;
-  programName: "Karier" | "Beasiswa";
+  programName: "Karier" | "Beasiswa" | "E-Learning";
   packageName: PackageName;
   greeting: string;
   message: string;
@@ -85,11 +91,13 @@ function parseResponse(
     value.brand !== "ProCareer" ||
     (
       value.programKey !== "karier" &&
-      value.programKey !== "beasiswa"
+      value.programKey !== "beasiswa" &&
+      value.programKey !== "elearning"
     ) ||
     (
       value.programName !== "Karier" &&
-      value.programName !== "Beasiswa"
+      value.programName !== "Beasiswa" &&
+      value.programName !== "E-Learning"
     ) ||
     (
       value.packageName !== "Free" &&
@@ -348,7 +356,8 @@ export default function BenefitClaimForm() {
 
     if (
       program !== "karier" &&
-      program !== "beasiswa"
+      program !== "beasiswa" &&
+      program !== "elearning"
     ) {
       setStatus("Silakan pilih program terlebih dahulu.");
       return;
@@ -407,8 +416,7 @@ export default function BenefitClaimForm() {
 
       if (
         data.programKey !== program ||
-        data.programName !==
-          (program === "karier" ? "Karier" : "Beasiswa")
+        data.programName !== PROGRAM_NAMES[program]
       ) {
         throw new Error("PROGRAM_MISMATCH");
       }
@@ -586,6 +594,10 @@ export default function BenefitClaimForm() {
 
                 <option value="beasiswa">
                   Beasiswa
+                </option>
+
+                <option value="elearning">
+                  E-Learning
                 </option>
               </select>
             </div>
