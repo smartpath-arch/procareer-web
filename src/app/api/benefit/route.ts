@@ -6,7 +6,7 @@ const DEFAULT_APPS_SCRIPT_URL =
 const TIMEOUT_MS = 60_000;
 const MAX_REQUEST_BYTES = 4096;
 
-type ProgramKey = "karier" | "beasiswa";
+type ProgramKey = "karier" | "beasiswa" | "elearning";
 type PackageName = "Free" | "Basic" | "VIP";
 
 type BenefitInput = {
@@ -21,7 +21,7 @@ type Announcement = {
   brand: "ProCareer";
   nama: string;
   programKey: ProgramKey;
-  programName: "Karier" | "Beasiswa";
+  programName: "Karier" | "Beasiswa" | "E-Learning";
   packageName: PackageName;
   greeting: string;
   message: string;
@@ -42,6 +42,7 @@ type BenefitError = {
 const PROGRAM_NAMES = {
   karier: "Karier",
   beasiswa: "Beasiswa",
+  elearning: "E-Learning",
 } as const;
 
 function isRecord(
@@ -67,7 +68,11 @@ function isText(
 }
 
 function isProgram(value: unknown): value is ProgramKey {
-  return value === "karier" || value === "beasiswa";
+  return (
+    value === "karier" ||
+    value === "beasiswa" ||
+    value === "elearning"
+  );
 }
 
 function parseInput(value: unknown): BenefitInput | null {
@@ -132,7 +137,8 @@ function parseResponse(
     !isProgram(value.programKey) ||
     (
       value.programName !== "Karier" &&
-      value.programName !== "Beasiswa"
+      value.programName !== "Beasiswa" &&
+      value.programName !== "E-Learning"
     ) ||
     (
       value.packageName !== "Free" &&
