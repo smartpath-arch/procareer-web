@@ -11,14 +11,8 @@ import {
 
 const REQUEST_TIMEOUT_MS = 70_000;
 
-type ProgramKey = "karier" | "beasiswa" | "elearning";
-type PackageName = "Free" | "Basic" | "VIP";
-
-const PROGRAM_NAMES = {
-  karier: "Karier",
-  beasiswa: "Beasiswa",
-  elearning: "E-Learning",
-} as const;
+type ProgramKey = string;
+type PackageName = string;
 
 type Announcement = {
   ok: true;
@@ -26,7 +20,7 @@ type Announcement = {
   brand: "ProCareer";
   nama: string;
   programKey: ProgramKey;
-  programName: "Karier" | "Beasiswa" | "E-Learning";
+  programName: string;
   packageName: PackageName;
   greeting: string;
   message: string;
@@ -89,21 +83,9 @@ function parseResponse(
     value.ok !== true ||
     value.type !== "announcement" ||
     value.brand !== "ProCareer" ||
-    (
-      value.programKey !== "karier" &&
-      value.programKey !== "beasiswa" &&
-      value.programKey !== "elearning"
-    ) ||
-    (
-      value.programName !== "Karier" &&
-      value.programName !== "Beasiswa" &&
-      value.programName !== "E-Learning"
-    ) ||
-    (
-      value.packageName !== "Free" &&
-      value.packageName !== "Basic" &&
-      value.packageName !== "VIP"
-    ) ||
+    !isText(value.programKey, 30, 1) ||
+    !isText(value.programName, 100, 1) ||
+    !isText(value.packageName, 50, 1) ||
     !isText(value.nama, 200, 1) ||
     !isText(value.greeting, 1000) ||
     !isText(value.message, 5000) ||
@@ -354,11 +336,7 @@ export default function BenefitClaimForm() {
       return;
     }
 
-    if (
-      program !== "karier" &&
-      program !== "beasiswa" &&
-      program !== "elearning"
-    ) {
+    if (!/^[a-z0-9_-]{1,30}$/.test(program)) {
       setStatus("Silakan pilih program terlebih dahulu.");
       return;
     }
@@ -414,10 +392,7 @@ export default function BenefitClaimForm() {
         throw new Error("REQUEST_FAILED");
       }
 
-      if (
-        data.programKey !== program ||
-        data.programName !== PROGRAM_NAMES[program]
-      ) {
+      if (data.programKey !== program) {
         throw new Error("PROGRAM_MISMATCH");
       }
 
