@@ -6,8 +6,8 @@ const DEFAULT_APPS_SCRIPT_URL =
 const TIMEOUT_MS = 60_000;
 const MAX_REQUEST_BYTES = 4096;
 
-type ProgramKey = "karier" | "beasiswa" | "elearning";
-type PackageName = "Free" | "Basic" | "VIP";
+type ProgramKey = string;
+type PackageName = string;
 
 type BenefitInput = {
   nama: string;
@@ -21,7 +21,7 @@ type Announcement = {
   brand: "ProCareer";
   nama: string;
   programKey: ProgramKey;
-  programName: "Karier" | "Beasiswa" | "E-Learning";
+  programName: string;
   packageName: PackageName;
   greeting: string;
   message: string;
@@ -38,12 +38,6 @@ type BenefitError = {
   type: "error";
   message: string;
 };
-
-const PROGRAM_NAMES = {
-  karier: "Karier",
-  beasiswa: "Beasiswa",
-  elearning: "E-Learning",
-} as const;
 
 function isRecord(
   value: unknown,
@@ -69,9 +63,8 @@ function isText(
 
 function isProgram(value: unknown): value is ProgramKey {
   return (
-    value === "karier" ||
-    value === "beasiswa" ||
-    value === "elearning"
+    typeof value === "string" &&
+    /^[a-z0-9_-]{1,30}$/.test(value)
   );
 }
 
@@ -135,16 +128,8 @@ function parseResponse(
     value.type !== "announcement" ||
     value.brand !== "ProCareer" ||
     !isProgram(value.programKey) ||
-    (
-      value.programName !== "Karier" &&
-      value.programName !== "Beasiswa" &&
-      value.programName !== "E-Learning"
-    ) ||
-    (
-      value.packageName !== "Free" &&
-      value.packageName !== "Basic" &&
-      value.packageName !== "VIP"
-    ) ||
+    !isText(value.programName, 100, 1) ||
+    !isText(value.packageName, 50, 1) ||
     !isText(value.nama, 200, 1) ||
     !isText(value.greeting, 1000) ||
     !isText(value.message, 5000) ||
@@ -425,10 +410,7 @@ export async function POST(request: Request) {
       return jsonResponse(result);
     }
 
-    if (
-      result.programKey !== input.program ||
-      result.programName !== PROGRAM_NAMES[input.program]
-    ) {
+    if (result.programKey !== input.program) {
       console.error(
         "[benefit] Apps Script returned a mismatched program.",
       );
